@@ -1,0 +1,20 @@
+# Tests the app in headless Chrome on every push. GitHub Pages publishes separately, from the main branch.
+name: Test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - name: Test in headless Chrome
+        run: python3 tests/test_app.py

@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Tests Dance Cycle in headless Chrome. Exits with 1 if anything fails.
+
+    pip install playwright        (and have Google Chrome installed, or run: playwright install chromium)
+    python3 tests/test_app.py
+"""
+import functools, http.server, shutil, subprocess, sys, threading
+from pathlib import Path
+from playwright.sync_api import TimeoutError, sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+results = []
+
+
+def check(name, ok, detail=''):
+    results.append(bool(ok))
+    print(('  ok    ' if ok else '  FAIL  ') + name + (f'  [{detail}]' if detail and not ok else ''), flush=True)
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def serve():
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{s.server_port}/'
+
+
+# ---- helpers that read the page
+PANES = """()=>{const s=Dance.state(),q=x=>document.querySelector(x);
+ return [MOVES.find(m=>m.id===s.move).name===q('#about h2').textContent,
+         q('#panel .thread')?.innerText===q('#about .thread')?.innerText]}"""
+STATE = "(()=>{const s=Dance.state();return [s.theme,s.weave&&s.weave.join(),s.effort]})()"
+
+
+def agree(g):
+    """Movements follows the session a moment later, so allow it two seconds."""
+    try:
+        g.wait_for_function("()=>(" + PANES + ")().every(Boolean)", timeout=2000)
+        return True
+    except TimeoutError:
+        return False
+
+
+def tab(g, name):
+    g.click(f'header [data-tab={name}]')
+
+
+# ---- tests
+def data(g):
+    """The movements, their efforts and the 4x4 weave."""
+    check('every movement has its own name', g.evaluate("new Set(MOVES.map(m=>m.name)).size===MOVES.length"))
+    check('every movement has one home pair', g.evaluate("MOVES.every(m=>HOME[m.id])&&Object.keys(HOME).length===MOVES.length"))
+    check('every dance and yoga movement has a Laban effort',
+          g.evaluate("MOVES.every(m=>LABAN[m.id]||['massage','self'].includes(m.set))"))
+    gaps = g.evaluate("WAYS.flatMap((_,w)=>HUNGERS.flatMap((_,h)=>[0,1,2,3].filter(p=>!weaveList(p,w,h).length).map(p=>[w,h,p])))")
+    check('every 4x4 pair has a movement in every phase', not gaps, gaps)
+    gaps = g.evaluate("RES.flatMap((_,r)=>[0,1,2,3].filter(p=>MOVES.filter(m=>m.phase===p&&serves(m,r)&&!GROUP.has(m.id)).length<3).map(p=>[r,p]))")
+    check('every resource has three movements in every phase', not gaps, gaps)
+
+
+def sessions(g):
+    """Thousands of guided sessions, checked against the rules."""
+    rules = """const bad={},add=k=>bad[k]=(bad[k]||0)+1;let n=0;
+     const look=(q,o)=>{n++;if(q.at(-1).id!=='corpse')add('no rest at the end');
+      q.forEach((s,i)=>{const set=MOVES.find(m=>m.id===s.id).set;
+       if([1,2].includes(s.ph)&&ONFLOOR.has(s.id))add('floor movement in the middle');
+       if(!o.group&&GROUP.has(s.id))add('needs others');
+       if(['hist','massage','self'].includes(set))add('from a set kept out');
+       if(i&&q[i-1].id===s.id)add('same movement twice running');
+       if(i&&Math.abs(q[i-1].b-s.a)>1e-9)add('gap in the time')})};
+     const run=o=>{const q=Dance.session({mode:'guided',cycles:1,sens:0,group:false,min:30,theme:null,weave:false,plan:{dance:null,massage:null},...o});look(q,o);return q};"""
+    r = g.evaluate("()=>{" + rules + """
+     for(const group of[false,true])for(const min of[10,20,30,45,60])for(const cycles of[1,2,3])for(const theme of[null,0,3,7,9])for(const sens of[0,1,2])for(let k=1;k<6;k++)run({group,min,cycles,theme,sens,seed:k*911});
+     return {n,bad}}""")
+    check(f"{r['n']} sessions with a resource or none", not r['bad'], r['bad'])
+    r = g.evaluate("()=>{" + rules + """
+     for(let w=0;w<4;w++)for(let h=0;h<4;h++)for(const sens of[0,1,2])for(const group of[false,true])for(const min of[15,30,60])for(let k=1;k<6;k++){
+      const q=run({weave:true,way:w,hunger:h,sens,group,min,seed:k*911});
+      for(let p=0;p<4;p++){const l=q.filter(s=>s.ph===p),home=l.filter(s=>HOME[s.id][0]===w&&HOME[s.id][1]===h);
+       if(home.length&&home[0]!==l[0]&&!(home.length===1&&home[0].id==='corpse'))add('phase does not open on the pair');
+       if(HOME[l[0].id][0]!==w)add('phase opens on another dimension')}}
+     return {n,bad}}""")
+    check(f"{r['n']} sessions with a 4x4 pair", not r['bad'], r['bad'])
+    r = g.evaluate("()=>{" + rules + """
+     for(const p of PLAYLISTS)for(const sens of[0,1,2])for(let k=1;k<15;k++){
+      const q=run({theme:k%10,sens,seed:k*911,plan:{dance:p.name,massage:null}}),at=q.map(s=>s.a*p.total);
+      p.start.forEach((s,i)=>{const j=at.findIndex(a=>Math.abs(a-s)<.01);if(j<0)add('song without a movement at its start');else if(q[j].ph!==p.songs[i][4][0][1])add('song in the wrong phase')})}
+     return {n,bad}}""")
+    check(f"{r['n']} sessions with a playlist", not r['bad'], r['bad'])
+
+
+def opening(g):
+    """What the app opens on."""
+    s = g.evaluate("(()=>{dispatchEvent(new Event('pagehide'));return JSON.parse(localStorage.getItem('dance-cycle:state'))})()")
+    want = {'mode': 'guided', 'min': 30, 'cycles': 1, 'theme': 0, 'sens': 0}
+    check('opens on a plain guided half hour', all(s[k] == v for k, v in want.items()) and not s['group'] and not s['weave'],
+          {k: s[k] for k in [*want, 'group', 'weave']})
+    check('fits a narrow phone', g.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+
+
+def in_step(g):
+    """Dance and Movements show the same movement and the same theme, for all 16 pairs."""
+    bad = []
+    for i in range(16):
+        g.evaluate("i=>{Dance.session({min:30,sens:0,group:false,seed:7});Dance.setWeave(i>>2,i&3);App.tab('dance')}", i)
+        g.click('#restart')
+        tab(g, 'moves')
+        for step in range(19):
+            if not agree(g):
+                bad.append((i, step))
+            if step < 18:
+                g.click('#snext')
+        tab(g, 'dance')
+    check('Dance and Movements agree through a session of every pair', not bad, bad[:5])
+    g.click('#restart')
+    tab(g, 'moves')
+    title = lambda: g.evaluate("document.querySelector('#about h2').textContent")
+    agree(g)
+    there = [title()]
+    for _ in range(6):
+        g.click('#snext')
+        agree(g)
+        there.append(title())
+    back = [title()]
+    for _ in range(6):
+        g.click('#sprev')
+        agree(g)
+        back.append(title())
+    check('back goes the same way as next', back == there[::-1], (there, back))
+    tab(g, 'dance')
+
+
+def lists(g):
+    """Movements to try, and going round."""
+    g.evaluate("Dance.session({sens:1})")
+    g.click('#menu'); g.click('[data-set="mode:dance"]'); g.click('#sheetClose')
+    bad = []
+    for r in range(10):
+        g.evaluate("r=>Dance.setTheme(r)", r)
+        for p in range(4):
+            g.keyboard.press(str(p + 1))
+            a = g.evaluate("[...document.querySelectorAll('#panel .grid [data-move]')].map(b=>b.dataset.move)")
+            tab(g, 'moves')
+            b = g.evaluate("p=>{const l=document.querySelectorAll('#list .grid')[p];return l?[...l.querySelectorAll('[data-id]')].map(b=>b.dataset.id):[]}", p)
+            tab(g, 'dance')
+            if a != b or len(a) < 3:
+                bad.append((r, p, len(a), len(b)))
+    check('Movements to try matches the Movements tab for all 40 pairings', not bad, bad[:5])
+    tab(g, 'moves')
+    for name in ('all', 'yoga'):
+        bad = []
+        for i in range(16):
+            g.evaluate("i=>Dance.setWeave(i>>2,i&3)", i)
+            g.click(f'#sets [data-set={name}]')
+            n = int(g.inner_text('#about .src').split(' of ')[1])
+            first = g.inner_text('#about h2')
+            for _ in range(n):
+                g.click('#mnext')
+            if g.inner_text('#about h2') != first:
+                bad.append(i)
+            g.click('#sets [data-set=all]')
+        check(f'next goes round every pair and back to the start ({name})', not bad, bad)
+    g.evaluate("Dance.setTheme(0)")
+    tab(g, 'dance')
+    g.click('#menu'); g.click('[data-set="mode:guided"]'); g.click('#sheetClose')
+
+
+def chance(g):
+    """Let chance choose."""
+    names = {k: v[0] for k, v in g.evaluate("EFFORT").items()}
+    g.click('.thread'); g.click('#sheet [data-kind=pair]')
+    old, efforts, kinds, bad = g.evaluate(STATE), set(), [0, 0], []
+    for _ in range(100):
+        g.click('#sheet [data-do=chance]')
+        new = g.evaluate(STATE)
+        pair = bool(new[1])
+        kinds[pair] += 1
+        efforts.add(new[2])
+        if not new[2] or new[2] == old[2] or new[:2] == old[:2]:
+            bad.append((old, new))
+        elif 'Try it with ' + names[new[2]] not in g.inner_text('#sheet .card' if pair else '#sheet [data-do=theme]'):
+            bad.append(('not shown', new))
+        old = new
+        if not pair:
+            g.click('#sheet [data-do=theme]'); g.click('#sheet [data-kind=pair]')
+    check('chance always gives a new theme and a new effort, and shows them', not bad, bad[:3])
+    check('chance reaches pairs, resources and all eight efforts', min(kinds) > 10 and len(efforts) == 8, (kinds, efforts))
+    g.click(f'#sheet [data-eff={old[2]}]')
+    check('a second tap lets the effort go', g.evaluate(STATE)[2] is None)
+    g.click('#sheetClose')
+
+
+def songs(g):
+    """With a playlist, the song, the clock and the phase move together."""
+    g.evaluate("Dance.setTheme(0)")
+    plan = g.evaluate("(()=>{const p=PLAYLISTS.find(p=>p.songs.length>6);return{name:p.name,songs:p.songs.map((s,i)=>[s[0],Math.floor(p.start[i]/60),PHASES[s[4][0][1]].name])}})()")
+    g.click('#lists'); g.click(f'[data-plan="{plan["name"]}"]'); g.click('#play')
+    bad = []
+    for title, minute, phase in plan['songs'][1:]:
+        g.click('#next')
+        g.wait_for_timeout(60)
+        if not (title in g.inner_text('#foot') and g.inner_text('.now .src') == phase and g.inner_text('#mapR').startswith(f'{minute} of')):
+            bad.append((title, g.inner_text('#foot')))
+    check(f"song, clock and phase agree through {plan['name']}", not bad, bad[:3])
+
+
+def offline(c, g, url):
+    """The installed app."""
+    r = subprocess.run([sys.executable, str(ROOT / 'build/build.py'), '--check'], capture_output=True, text=True)
+    check('sw.js is up to date', r.returncode == 0, r.stdout.strip())
+    broken = g.evaluate("fetch('manifest.webmanifest').then(r=>r.json()).then(m=>Promise.all(m.icons.map(i=>fetch(i.src).then(r=>r.ok?0:i.src)))).then(a=>a.filter(Boolean))")
+    check('the icons are all there', not broken, broken)
+    problems = c.new_cdp_session(g).send('Page.getInstallabilityErrors')['installabilityErrors']
+    # Chrome says 'in-incognito' of every test window
+    problems = [p['errorId'] for p in problems if p['errorId'] != 'in-incognito']
+    check('Chrome can install it', not problems, problems)
+    g.evaluate("navigator.serviceWorker.ready.then(()=>1)")
+    g.wait_for_timeout(1000)
+    c.set_offline(True)
+    g.goto(url)
+    g.wait_for_timeout(600)
+    check('it opens with no connection', bool(g.inner_text('.now h2')))
+    c.set_offline(False)
+
+
+def main():
+    url = serve()
+    chrome = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=chrome) if chrome else p.chromium.launch()
+        for test in (data, opening, sessions, in_step, lists, chance, songs, offline):
+            print(test.__doc__)
+            c = b.new_context(viewport={'width': 360, 'height': 780}, locale='en-GB')
+            g = c.new_page()
+            g.set_default_timeout(10000)
+            errors = []
+            g.on('pageerror', lambda e: errors.append(str(e)))
+            try:
+                g.goto(url)
+                g.wait_for_timeout(700)
+                test(c, g, url) if test is offline else test(g)
+            except Exception as e:
+                check('ran to the end', False, str(e)[:400])
+            check('no errors on the page', not errors, errors[:3])
+            c.close()
+        b.close()
+    print(f'\n{sum(results)} of {len(results)} checks passed.')
+    return 0 if all(results) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
