@@ -16,7 +16,7 @@ const PHASES=[
  cue:'Try the opposite of what you’ve been doing. Then find what lives in between.',
  stuck:'If you’re lost or frantic, go back to your feet. If you’re bored, change level.',
  on:'When the heat starts to drop, don’t pump it up again. Let it go down.',ask:'What haven’t I tried yet?'},
-{name:'Settle',short:'Settle',asks:'let it land',col:[160,82,176],words:['heavy','slow','tender','humming','spacious','done'],
+{name:'Settle',short:'Settle',asks:'let it land',col:[160,82,176],words:['weighty','slow','full','humming','tender','spacious'],
  lead:'Let everything you stirred up find its place. There’s nothing left to make happen.',
  cue:'Halve your speed, then halve it again. Sit or lie down when you’re ready, and stay a little longer than you think you need.',
  stuck:'If you go numb or sleepy, open your eyes and move one finger as slowly as you can.',
