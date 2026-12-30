@@ -241,6 +241,46 @@ def full_screen(g):
         check(f'and the way back works ({how})', look() == before, look())
 
 
+def short_window(g):
+    """A short window, such as a phone's split screen beside a video."""
+    # a long name takes two lines, which is the hardest case
+    seen = """(()=>{document.querySelector('.now h2').textContent='Reclining Vishnu, at ease';const b=document.getElementById('live').getBoundingClientRect(),c=document.querySelector('.ctl').getBoundingClientRect(),h=document.querySelector('.now h2').getBoundingClientRect();
+        return [b.height>60,b.top>=0&&b.bottom<=c.top,h.bottom<=c.top+1,c.bottom<=innerHeight+1,document.documentElement.scrollWidth<=innerWidth]})()"""
+    for w, h in ((360, 520), (360, 420), (360, 350), (400, 300), (360, 250), (480, 400)):
+        g.set_viewport_size({'width': w, 'height': h}); g.wait_for_timeout(300)
+        r = g.evaluate(seen)
+        check(f'the figure, its name and the buttons all show at {w} by {h}', all(r), r)
+    g.set_viewport_size({'width': 360, 'height': 350}); g.click('#lists'); g.click('[data-plan="Ground"]'); g.wait_for_timeout(400)
+    r = g.evaluate(seen)
+    check('and with a playlist on', all(r), r)
+    g.click('#lists'); g.click('[data-plan=""]')
+    box = g.locator('#wheel').bounding_box()
+    g.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2 + box['width'] * .32); g.wait_for_timeout(200)
+    check('the small dial still changes the phase', g.evaluate("Dance.state().phase") == 2)
+    g.set_viewport_size({'width': 360, 'height': 780}); g.wait_for_timeout(300)
+    check('a tall window has the whole wheel again', not g.evaluate("document.body.classList.contains('short')"))
+
+
+def power(g):
+    """How often it draws, and Read aloud behind another window."""
+    g.evaluate("""()=>{window.n=0;const c=CanvasRenderingContext2D.prototype,f=c.clearRect;c.clearRect=function(...a){if(this.canvas.id==='cv')window.n++;return f.apply(this,a)}}""")
+    rate = lambda: (g.evaluate("window.n=0"), g.wait_for_timeout(2000), g.evaluate("window.n/2"))[2]
+    paused = rate()
+    g.click('#play')
+    running = rate()
+    check('about 30 frames a second, and fewer while paused', paused <= 21 and running <= 31 and running > 5, (paused, running))
+    g.evaluate("""()=>{window.said=[];speechSynthesis.speak=u=>said.push(u.text);window.jump=0;const now=Date.now.bind(Date);Date.now=()=>now()+jump;
+        window.hide=h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}}""")
+    g.click('#panel [data-do=voice]'); g.wait_for_timeout(200)
+    g.evaluate("hide(true);said.length=0;jump+=75e3"); g.wait_for_timeout(1600)
+    said = g.evaluate("said")
+    check('covered, it says the next movement, once', len(said) == 1, said)
+    g.evaluate("hide(false)"); g.wait_for_timeout(400)
+    check('uncovered, it does not say it again', len(g.evaluate("said")) == 1)
+    g.click('#play'); g.evaluate("said.length=0;hide(true);jump+=75e3"); g.wait_for_timeout(1300)
+    check('covered while paused, it keeps quiet', not g.evaluate("said"))
+
+
 def installed(g):
     """The installed app: no full screen button at the top, and one in Settings."""
     check('in a browser, the button is at the top and not in Settings',
@@ -280,7 +320,7 @@ def main():
     chrome = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome) if chrome else p.chromium.launch()
-        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, installed, offline):
+        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, short_window, power, installed, offline):
             print(test.__doc__)
             c = b.new_context(viewport={'width': 360, 'height': 780}, locale='en-GB')
             g = c.new_page()

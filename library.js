@@ -43,7 +43,7 @@ function browse(p){withIt=false;tab='all';ph=p;refit();App.tab('moves');scroll()
 // the resource belongs to the whole app (Dance.setTheme), and this follows it
 function follow(){const s=Dance.state();const k=s.theme+'/'+s.weave;if(k===seen)return;seen=k;pair=s.weave;$('theme').innerHTML=`<b>Theme:</b> ${pair||s.theme!=null?esc(Dance.themeName()):'none, so everything shows'}`;res=s.theme==null?'':String(s.theme);if(document.body.dataset.tab!=='moves')ph=s.phase;if(withIt)session();else if(tab!=='massage')refit()}
 function buttons(){$('micon').setAttribute('d',playing?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 4.500v15L20 12z');$('mplay').setAttribute('aria-label',playing?'Pause':'Play');$('speed').textContent=speed+'×';$('speed').setAttribute('aria-label',`Speed ${speed} times. Press to change`);$('flip').setAttribute('aria-pressed',flip);$('thru').setAttribute('aria-pressed',thru);$('prog').parentElement.hidden=!thru}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;if(document.body.dataset.tab!=='moves'||document.hidden)return;
+function frame(now){requestAnimationFrame(frame);if(!drag&&!dirty&&turn===aim&&now-last<31)return;const dt=Math.min(.07,(now-last)/1000||0);last=now;if(document.body.dataset.tab!=='moves'||document.hidden)return;
   if(withIt&&Dance.state().move!==cur.id)session();
   if(playing){t+=dt*speed;if(thru){const span=Math.max(14,(cur.a.d3||cur.a.d)*2);thruT+=dt;$('prog').style.width=Math.min(100,100*thruT/span)+'%';if(thruT>=span){withIt=false;step(1)}}}
   if(turn!==aim){turn=calm||Math.abs(aim-turn)<.2?aim:turn+(aim-turn)*(1-Math.exp(-dt*9));dirty=true}if(playing||dirty){stage();dirty=false}
