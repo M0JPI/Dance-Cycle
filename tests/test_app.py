@@ -273,6 +273,17 @@ def wide_window(g):
     check('Movements fills it too', g.evaluate("document.getElementById('moves').getBoundingClientRect().width>innerWidth-20&&document.documentElement.scrollWidth<=innerWidth"))
 
 
+def pictures(g):
+    """The small pictures, when the browser clears its graphics memory."""
+    blank = """()=>[...document.querySelectorAll('#panel .grid canvas')].map(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return !d.some((v,i)=>i%4===3&&v)}).filter(Boolean).length"""
+    n = g.locator('#panel .grid canvas').count()
+    check('they show', n > 2 and g.evaluate(blank) == 0)
+    check('they are kept out of graphics memory', g.evaluate("[...document.querySelectorAll('#panel .grid canvas')].every(c=>c.getContext('2d').getContextAttributes().willReadFrequently)"))
+    g.evaluate("for(const c of document.querySelectorAll('#panel .grid canvas')){c.width=c.width;c.dispatchEvent(new Event('contextlost'));c.dispatchEvent(new Event('contextrestored'))}")
+    g.wait_for_timeout(300)
+    check('they come back if they are cleared', g.evaluate(blank) == 0)
+
+
 def power(g):
     """How often it draws, and Read aloud behind another window."""
     g.evaluate("""()=>{window.n=0;const c=CanvasRenderingContext2D.prototype,f=c.clearRect;c.clearRect=function(...a){if(this.canvas.id==='cv')window.n++;return f.apply(this,a)}}""")
@@ -332,7 +343,7 @@ def main():
     chrome = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome) if chrome else p.chromium.launch()
-        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, short_window, wide_window, power, installed, offline):
+        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, short_window, wide_window, pictures, power, installed, offline):
             print(test.__doc__)
             c = b.new_context(viewport={'width': 360, 'height': 780}, locale='en-GB')
             g = c.new_page()
