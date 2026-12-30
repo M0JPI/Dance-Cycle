@@ -261,6 +261,18 @@ def short_window(g):
     check('a tall window has the whole wheel again', not g.evaluate("document.body.classList.contains('short')"))
 
 
+def wide_window(g):
+    """Chromebooks and big screens."""
+    seen = """(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),w=r('#wheel'),f=r('#live'),l=r('#panel .lead'),c=r('.ctl'),m=r('#map'),t=document.querySelector('#panel .thread');
+        return {full:r('.app').width>innerWidth-20,row:w.right<=f.left+1&&f.right<=l.left,big:f.height>innerHeight*.35,name:r('.now h2').bottom<=c.top,bar:c.bottom<=innerHeight&&m.bottom<=innerHeight&&m.left>=c.right-1,box:t.scrollHeight<=t.clientHeight+1,fits:document.documentElement.scrollWidth<=innerWidth}})()"""
+    for w, h in ((1120, 600), (1366, 650), (1536, 740), (1920, 960), (2420, 1300)):
+        g.set_viewport_size({'width': w, 'height': h}); g.wait_for_timeout(400)
+        r = g.evaluate(seen)
+        check(f'wheel, figure and words fill the window side by side at {w} by {h}', all(r.values()), r)
+    tab(g, 'moves'); g.wait_for_timeout(200)
+    check('Movements fills it too', g.evaluate("document.getElementById('moves').getBoundingClientRect().width>innerWidth-20&&document.documentElement.scrollWidth<=innerWidth"))
+
+
 def power(g):
     """How often it draws, and Read aloud behind another window."""
     g.evaluate("""()=>{window.n=0;const c=CanvasRenderingContext2D.prototype,f=c.clearRect;c.clearRect=function(...a){if(this.canvas.id==='cv')window.n++;return f.apply(this,a)}}""")
@@ -320,7 +332,7 @@ def main():
     chrome = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome) if chrome else p.chromium.launch()
-        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, short_window, power, installed, offline):
+        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, short_window, wide_window, power, installed, offline):
             print(test.__doc__)
             c = b.new_context(viewport={'width': 360, 'height': 780}, locale='en-GB')
             g = c.new_page()
