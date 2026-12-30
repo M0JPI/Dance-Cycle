@@ -213,8 +213,15 @@ def full_screen(g):
     before = look()
     g.click('#full'); g.wait_for_timeout(500)
     check('the top buttons go and the wheel is large', look() == [True, False, '0', False], look())
-    g.evaluate("document.exitFullscreen()"); g.wait_for_timeout(500)
-    check('leaving brings back the buttons and the size', look() == before, (before, look()))
+    for press, button in (('', '#fsMenu'), ('m', '#mvMenu')):
+        if press:
+            g.keyboard.press(press); g.wait_for_timeout(300)
+        g.click(button)
+        check(f'Settings opens in full screen ({button})', g.inner_text('#sheet h2') == 'Settings')
+        g.click('#sheetClose')
+    g.keyboard.press('m')
+    g.click('#fsMenu'); g.click('#sheet [data-do=full]'); g.wait_for_timeout(500)
+    check('leaving from Settings brings back the buttons and the size', look() == before, (before, look()))
     g.keyboard.press('f'); g.wait_for_timeout(500)
     g.reload(); g.wait_for_timeout(700)
     check('closing while full screen keeps the size chosen before', look()[2] == before[2], look())

@@ -23,7 +23,7 @@ button,select{font:inherit;color:inherit;border:0;background:none;min-height:48p
 .app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:1240px;margin:auto}
 header{display:flex;gap:6px;padding:6px 10px;flex:none}header button{border-radius:12px;font-weight:700;color:var(--soft);padding:0 8px}
 header [data-tab]{flex:1;font-size:18px;background:var(--card)}header [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.fs header{display:none}#fsExit{position:fixed;top:env(safe-area-inset-top);right:6px;z-index:4;padding:0 12px;border-radius:12px;background:#241731d9;color:var(--soft);font-size:15px}.hid .app{padding-top:calc(48px + env(safe-area-inset-top))}
+.fs header{display:none}.fsm{display:none;width:48px;place-items:center;color:var(--soft)}.fsm svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}.fs .fsm{display:grid}#fsMenu{position:fixed;top:env(safe-area-inset-top);right:4px;z-index:4;border-radius:12px;background:#180f1f99}.fs.land #fsMenu{right:auto;left:4px}#mvMenu{position:absolute;right:56px;top:4px;color:inherit}.fs.hid #mvMenu,.fs[data-tab=moves]:not(.hid) #fsMenu{display:none}.hid:not(.land) #fsExit{right:58px}.fs[data-size="2"]:not(.hid):not(.land) #wheel{margin-right:52px}.fs.land[data-size="2"] #wheel{margin-left:52px}#fsExit{position:fixed;top:env(safe-area-inset-top);right:6px;z-index:4;padding:0 12px;border-radius:12px;background:#241731d9;color:var(--soft);font-size:15px}.hid .app{padding-top:calc(48px + env(safe-area-inset-top))}
 #full,#menu{width:48px;display:grid;place-items:center;flex:none}#full svg,#menu svg,#turn svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .d{color:var(--soft)}.ask{font:italic 19px/1.4 Gelasio,Georgia,serif;color:var(--soft);margin-top:10px}.lead{font-size:19px;margin-top:6px}.t{font-weight:700;margin-top:10px}.foot2{margin-top:20px;color:var(--soft)}.credit{margin-top:24px;font-size:15px;color:var(--soft)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border-radius:12px;padding:4px 13px;background:var(--card);color:var(--soft);font-weight:700;line-height:1.2}.chips [aria-pressed=true]{background:var(--gold);color:#1b1208}.chips+p{margin-top:8px}
@@ -33,7 +33,7 @@ header [data-tab]{flex:1;font-size:18px;background:var(--card)}header [aria-pres
 </head>
 <body data-tab="dance">
 <div class="app">
-<button id="fsExit" hidden>Leave full screen ✕</button>
+<button id="fsExit" hidden>Leave full screen ✕</button><button id="fsMenu" class="fsm" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <header><button data-tab="dance" aria-pressed="true">Dance</button><button data-tab="moves" aria-pressed="false">Movements</button><button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="menu" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
 <style>
 #dance,#moves{flex:1;min-height:0}#dance{display:flex;flex-direction:column}
@@ -70,7 +70,7 @@ header [data-tab]{flex:1;font-size:18px;background:var(--card)}header [aria-pres
 </style>
 <main id="moves" hidden>
  <section aria-label="The movement"><div class="nowbar" id="nowbar" hidden><button id="sprev" aria-label="Previous movement in your session"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM19 5v14L9.500 12z"/></svg></button><button id="now"></button><button id="snext" aria-label="Next movement in your session"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM5 5v14l9.500-7z"/></svg></button></div>
-  <div id="stagebox"><canvas id="stage" role="img"></canvas><button id="turn" aria-label="Turn the figure"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg></button><div class="pbar" hidden><i id="prog"></i></div>
+  <div id="stagebox"><canvas id="stage" role="img"></canvas><button id="mvMenu" class="fsm" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button id="turn" aria-label="Turn the figure"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg></button><div class="pbar" hidden><i id="prog"></i></div>
    <div class="mctl"><button id="mprev" aria-label="Previous movement"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM19 5v14L9.500 12z"/></svg></button><button id="mplay"><svg viewBox="0 0 24 24"><path id="micon" d=""/></svg></button><button id="mnext" aria-label="Next movement"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM5 5v14l9.500-7z"/></svg></button><button id="speed"></button><button id="flip">Mirror</button><button id="thru">Play all</button></div></div>
   <div class="about" id="about" aria-live="polite"></div></section>
  <section class="pick" aria-label="Choose a movement"><div class="sets" id="sets"></div><div id="mphases"></div>
