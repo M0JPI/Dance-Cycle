@@ -254,6 +254,8 @@ def offline(c, g, url):
     check('sw.js is up to date', r.returncode == 0, r.stdout.strip())
     broken = g.evaluate("fetch('manifest.webmanifest').then(r=>r.json()).then(m=>Promise.all(m.icons.map(i=>fetch(i.src).then(r=>r.ok?0:i.src)))).then(a=>a.filter(Boolean))")
     check('the icons are all there', not broken, broken)
+    # without the folder's name in it, computers take every app on this address for the same one
+    check('its identity is its own', g.evaluate("fetch('manifest.webmanifest').then(r=>r.json()).then(m=>m.id==='/Dance-Cycle/')"))
     problems = c.new_cdp_session(g).send('Page.getInstallabilityErrors')['installabilityErrors']
     # Chrome says 'in-incognito' of every test window
     problems = [p['errorId'] for p in problems if p['errorId'] != 'in-incognito']
