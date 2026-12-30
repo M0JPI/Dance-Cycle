@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Dance Cycle</title>
+<meta name="claude:search" content="A free-dance companion with two tabs. Dance runs a guided session: a coloured wheel of four phases (Open Attention, Enter, Explore, Settle) and ten movement resources, a map, a clock, Spotify playlists, and an animated figure showing one movement at a time. It also has free dance and massage. Movements holds 260 animated dance, warm-up, yoga and massage movements. Dark plum background.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A free-dance companion: a wheel of four phases and ten movement resources, timed to your music, and 260 animated movements.">
+<meta name="theme-color" content="#180f1f">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Gelasio;font-weight:700;src:url(fonts/gelasio-b.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Gelasio;font-style:italic;src:url(fonts/gelasio-i.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Carlito;src:url(fonts/carlito.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Carlito;font-weight:700;src:url(fonts/carlito-b.woff2) format('woff2');font-display:swap}
+:root{color-scheme:dark;--bg:#180f1f;--card:#2c1c35;--line:#3a2947;--ink:#f2edf4;--soft:#c3b3cd;--gold:#e8ba60;scrollbar-color:#a98bd0 #241731}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;background:var(--bg);overscroll-behavior:none}
+body{color:var(--ink);font:17px/1.5 Carlito,Calibri,system-ui,sans-serif;overflow:hidden}
+h2,h3,h4,p{margin:0}h2{font:700 27px/1.15 Gelasio,Georgia,serif}h3{font:700 19px/1.2 Gelasio,Georgia,serif;margin:22px 0 8px}h4{font-size:16px;margin:14px 0 6px;color:var(--soft)}
+button,select{font:inherit;color:inherit;border:0;background:none;min-height:48px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}a{color:var(--gold)}
+:focus-visible{outline:3px solid #ffd766;outline-offset:2px;border-radius:8px}[hidden]{display:none!important}svg{fill:currentColor;width:24px;height:24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:1240px;margin:auto}
+header{display:flex;gap:6px;padding:6px 10px;flex:none}header button{border-radius:12px;font-weight:700;color:var(--soft);padding:0 8px}
+header [data-tab]{flex:1;font-size:18px;background:var(--card)}header [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#full,#menu{width:48px;display:grid;place-items:center;flex:none}#full svg,#menu svg,#turn svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.d{color:var(--soft)}.ask{font:italic 19px/1.4 Gelasio,Georgia,serif;color:var(--soft);margin-top:10px}.lead{font-size:19px;margin-top:6px}.t{font-weight:700;margin-top:10px}.foot2{margin-top:20px;color:var(--soft)}.credit{margin-top:24px;font-size:15px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border-radius:12px;padding:4px 13px;background:var(--card);color:var(--soft);font-weight:700;line-height:1.2}.chips [aria-pressed=true]{background:var(--gold);color:#1b1208}.chips+p{margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:8px}.grid button{background:var(--card);border-radius:14px;padding:6px 6px 10px;display:flex;flex-direction:column;align-items:stretch;line-height:1.2;font-weight:700;font-size:16px;text-align:center}.grid canvas{width:100%;height:92px;display:block}.grid small{font-size:14px;font-weight:400;color:var(--soft)}.grid [aria-current=true]{background:var(--c)}.grid [aria-current=true] small{color:inherit}
+#toast{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:5;width:max-content;max-width:92vw;padding:9px 15px;border-radius:12px;background:#3b2849;opacity:0;pointer-events:none;transition:opacity .25s;text-align:center}#toast.on{opacity:1}[data-tab=moves] #toast{top:auto;bottom:22px}
+</style>
+</head>
+<body data-tab="dance">
+<div class="app">
+<header><button data-tab="dance" aria-pressed="true">Dance</button><button data-tab="moves" aria-pressed="false">Movements</button><button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path id="fullicon" d=""/></svg></button><button id="menu" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+<style>
+#dance,#moves{flex:1;min-height:0}#dance{display:flex;flex-direction:column}
+#wheel{flex:none;position:relative;cursor:pointer;overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%}
+#side{display:flex;flex-direction:column;flex:1;min-height:0}
+.maprow{display:flex;justify-content:space-between;gap:12px;padding:0 14px;font-size:15px;color:var(--soft);white-space:nowrap}#mapL{overflow:hidden;text-overflow:ellipsis}#map{width:calc(100% - 28px);height:40px;margin:2px 14px 6px;display:block;flex:none;border-radius:6px}
+#phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 10px}#phases button{border-radius:12px;background:color-mix(in srgb,var(--c) 26%,var(--bg));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 2px;line-height:1.1;font-size:15px;font-weight:700}#phases [aria-pressed=true]{background:color-mix(in srgb,var(--c) 78%,#140a1c);box-shadow:inset 0 0 0 2px #fff}
+.ic{fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}#phases .ic{width:22px;height:22px}h2 .ic{width:28px;height:28px;vertical-align:-5px;margin-right:9px}
+.ctl{display:flex;gap:6px;padding:6px 10px 2px}.ctl button{flex:1;border-radius:12px;background:var(--card);display:grid;place-items:center;font-weight:700}#play{flex:1.5;background:var(--ink);color:var(--bg)}#lists{flex:1.9}
+#foot{padding:3px 14px 7px;font-size:15px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line);flex:none}
+#panel{flex:1;overflow-y:auto;padding:12px 16px 30px}.now{display:flex;gap:14px;align-items:center}.now canvas{flex:none;width:44%;max-width:230px;height:150px;border-radius:14px;background:#241731}.now .src{font-weight:700}.now .btn{margin-top:8px}.acts{margin-top:12px}#panel .now+.lead{margin-top:10px}#panel h3 .ic{width:22px;height:22px;vertical-align:-4px;margin-right:8px}@media(max-width:619px){[data-mode=guided] #phases,[data-mode=dance] #phases,[data-mode=guided] #foot[data-song='']{display:none}[data-mode=guided] .ctl{padding-bottom:8px;border-bottom:1px solid var(--line)}}.thread{display:block;width:100%;text-align:start;line-height:1.35;margin-top:10px;padding:9px 13px;border-radius:12px;background:#33264a}.pair{display:grid;grid-template-columns:1fr 1fr}.pair button{padding:6px 8px}.laban{margin-top:8px;color:var(--soft)}.laban b{color:var(--ink)}.thread+p{margin-top:10px}button.thread{position:relative;padding-inline-end:34px}button.thread::after{content:'›';position:absolute;right:14px;top:50%;transform:translateY(-54%);font-size:24px;color:var(--gold)}#list>p:first-child{margin-top:10px}.thread b{color:var(--gold)}.efl{display:block;margin-top:4px}.efl b{color:var(--gold)}.seg.four{grid-template-columns:repeat(4,1fr)}[data-size='2'] #phases{display:none}[data-size='2'].land #dance{flex-direction:column}[data-size='2'].land #wheel{flex:none}[data-size='2'].land #side{border-left:0}.maprow{padding-top:4px}.chips+.now{margin-top:12px}
+.land #dance{flex-direction:row}.land #wheel{flex:1.1;height:auto}.land #side{flex:1;border-left:1px solid var(--line);padding-top:4px}
+@media(max-height:520px){.land #side{overflow-y:auto}.land #panel{flex:none;overflow:visible}}
+</style>
+<main id="dance">
+ <div id="wheel" tabindex="0" role="button" aria-label="The wheel"><canvas id="cv" aria-hidden="true"></canvas></div>
+ <div id="side">
+  <div class="maprow"><span id="mapL"></span><span id="mapR"></span></div><canvas id="map" role="img" aria-label="The map"></canvas>
+  <div id="phases" role="group" aria-label="Phases"></div>
+  <div class="ctl"><button id="restart" aria-label="Start again"><svg viewBox="0 0 24 24" class="ic"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 3v5h5"/></svg></button><button id="prev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM19 5v14L9.500 12z"/></svg></button><button id="play" aria-label="Play"></button><button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM5 5v14l9.500-7z"/></svg></button><button id="songs" aria-label="Songs"><svg viewBox="0 0 24 24" class="ic"><path d="M4 7h10M4 12h10M4 17h6M18 5v11"/><circle cx="16" cy="17" r="2.200"/></svg></button><button id="lists">Playlists</button></div>
+  <div id="foot"></div>
+  <div id="panel" tabindex="0" role="region" aria-label="About this phase"></div>
+ </div>
+</main>
+<style>
+#moves{overflow-y:auto}#stagebox{position:relative;transition:background .3s}#stage{display:block;width:100%;height:min(42vh,420px);min-height:220px;touch-action:manipulation}#stage.turns{touch-action:pan-y pinch-zoom;cursor:grab}#turn{position:absolute;right:8px;top:4px;width:48px;display:grid;place-items:center}
+.pbar{position:absolute;inset:0 0 auto;height:4px;background:rgb(0 0 0/.2)}.pbar i{display:block;height:100%;width:0;background:#fff}
+.mctl{display:flex;justify-content:center;gap:2px;padding:0 6px 8px;flex-wrap:wrap}.mctl button{min-width:48px;padding:0 10px;border-radius:24px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}.mctl [aria-pressed=true]{background:#fff;color:#241731}#speed{box-shadow:inset 0 0 0 2px currentColor;font-variant-numeric:tabular-nums}
+.about{padding:14px 16px 0}.about p{margin-top:9px;max-width:62ch}.about .src{font-weight:700;margin-top:2px}.about .txt{font-size:19px}.turnover{font-weight:700;color:var(--gold)}
+.nowbar{display:flex;background:#573d6b}#now{flex:1;font-weight:700;line-height:1.2;padding:5px 4px}#now small{display:block;font-size:14px;font-weight:400;text-wrap:balance;margin-bottom:2px}#now span{display:inline-block}#now{min-width:0}#now .sg{margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#sprev,#snext{flex:none;width:60px;display:grid;place-items:center}.pick{padding:12px 16px 30px}.sets,#mphases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sets{grid-template-columns:.7fr 1fr .9fr 1.2fr;gap:5px}.sets button{padding:0 2px;font-size:clamp(14px,4vw,17px);background:var(--card);border-radius:12px;font-weight:700;color:var(--soft)}.sets [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#mphases{margin-top:8px}#mphases button{border-radius:12px;background:var(--c);font-weight:700;opacity:.62;line-height:1.1}#mphases small{display:block;font-weight:400;font-size:14px}#mphases [aria-pressed=true]{opacity:1;box-shadow:inset 0 0 0 2px #fff}#mphases :disabled{opacity:.3;cursor:default}
+#filter #theme{margin-top:8px}
+@media(min-width:900px){#moves:not([hidden]){display:grid;grid-template-columns:1.05fr 1fr;gap:20px;overflow:hidden}#moves>section{overflow-y:auto;min-height:0}#stage{height:min(54vh,560px)}}
+</style>
+<main id="moves" hidden>
+ <section aria-label="The movement"><div class="nowbar" id="nowbar" hidden><button id="sprev" aria-label="Previous movement in your session"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM19 5v14L9.500 12z"/></svg></button><button id="now"></button><button id="snext" aria-label="Next movement in your session"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM5 5v14l9.500-7z"/></svg></button></div>
+  <div id="stagebox"><canvas id="stage" role="img"></canvas><button id="turn" aria-label="Turn the figure"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg></button><div class="pbar" hidden><i id="prog"></i></div>
+   <div class="mctl"><button id="mprev" aria-label="Previous movement"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM19 5v14L9.500 12z"/></svg></button><button id="mplay"><svg viewBox="0 0 24 24"><path id="micon" d=""/></svg></button><button id="mnext" aria-label="Next movement"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM5 5v14l9.500-7z"/></svg></button><button id="speed"></button><button id="flip">Mirror</button><button id="thru">Play all</button></div></div>
+  <div class="about" id="about" aria-live="polite"></div></section>
+ <section class="pick" aria-label="Choose a movement"><div class="sets" id="sets"></div><div id="mphases"></div>
+  <div id="filter"><button id="theme" class="thread"></button></div>
+  <div id="list"></div></section>
+</main>
+</div>
+<div id="toast" role="status"></div>
+<style>
+dialog{border:0;border-radius:18px;background:#221529;color:var(--ink);width:calc(100% - 20px);max-width:600px;max-height:88dvh;overflow-y:auto;padding:0 18px 22px}dialog::backdrop{background:rgb(8 3 12/.75)}
+.top{position:sticky;top:0;display:flex;justify-content:flex-end;background:#221529;z-index:1;margin:0 -8px}.top{gap:4px;padding-top:6px}.top button{padding:0 14px;font-weight:700;color:var(--soft)}.top #sheetGo{border:2px solid var(--gold);border-radius:12px;color:var(--gold)}.top #sheetGo:active{background:var(--gold);color:#1b1208}#sheetBody>p{margin-top:8px}
+.row{display:flex;gap:6px;margin-top:7px}.row button{flex:1;text-align:left;background:var(--card);border-radius:12px;padding:9px 13px;line-height:1.25}.row b,.row small{display:block}.row small{font-size:15px;color:var(--soft)}.row [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}
+.bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:7px}.bar i{display:block}.sp{flex:none;width:50px;border-radius:12px;background:#17452b;color:#8cecb0;display:grid;place-items:center;text-decoration:none;font-size:20px;min-height:48px}.sp.big{width:auto;display:inline-grid;padding:0 18px;font-size:17px;font-weight:700}
+.btn{background:#573d6b;border-radius:12px;padding:8px 16px;font-weight:700}
+.seg{display:grid;gap:6px;margin-top:8px}.seg.two{grid-template-columns:1fr 1fr}.seg.three{grid-template-columns:repeat(3,1fr)}.seg.five{grid-template-columns:repeat(5,1fr)}.seg button{border-radius:12px;padding:4px 6px;background:var(--card);color:var(--soft);font-weight:700;line-height:1.2}.seg [aria-pressed=true]{background:var(--gold);color:#1b1208}.seg+p,.seg+.d{margin-top:7px}
+#sheetBody h3{margin-top:15px}#sheetBody .d:empty{display:none}#sheetBody .thread{margin-top:8px}.thread.own{background:none;border-color:transparent;padding-top:4px;padding-bottom:4px;font-size:14px}
+.folds{margin-top:22px;border-top:1px solid var(--line)}details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:pointer;min-height:54px;padding:8px 30px 8px 0;display:flex;flex-direction:column;justify-content:center;position:relative;line-height:1.25}summary::-webkit-details-marker{display:none}summary::after{content:'›';position:absolute;right:8px;top:50%;transform:translateY(-54%) rotate(90deg);font-size:24px;color:var(--gold)}details[open] summary::after{transform:translateY(-46%) rotate(-90deg)}summary small{font-size:15px;color:var(--soft)}details>:last-child{margin-bottom:16px}details p{margin-top:8px}details h4:first-of-type{margin-top:2px}
+.weave{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:5px;margin-top:12px;align-items:center}.weave span{font-weight:700;font-size:15px;color:var(--soft);text-align:center;line-height:1.15}.weave .hn{text-align:start;padding-inline-end:4px;max-width:86px}.weave small{display:block;font-weight:400;font-size:13px}.weave .lit{color:var(--gold)}.weave button{background:var(--card);border-radius:10px;padding:2px;height:52px}.weave canvas{display:block;width:100%;height:48px;opacity:.75}.weave .line{background:#33264a}.weave [aria-pressed=true]{background:#573d6b;box-shadow:0 0 0 2px var(--gold)}.weave [aria-pressed=true] canvas{opacity:1}
+.card{background:#33264a;border-radius:14px;padding:12px 15px 14px;margin-top:14px;min-height:150px}#sheetBody .card h3{margin:0 0 4px}.card p+p{margin-top:6px}
+</style>
+<dialog id="sheet" aria-label="Choices"><div class="top"><button id="sheetGo" hidden></button><button id="sheetClose">Close</button></div><div id="sheetBody"></div></dialog>
+<script src="data.js"></script><script src="playlists.js"></script><script src="content.js"></script><script src="weave.js"></script><script src="figure.js"></script><script src="moves.js"></script><script src="extra.js"></script><script src="turn.js"></script><script src="massage.js"></script><script src="more.js"></script><script src="poses.js"></script><script src="dance.js"></script><script src="library.js"></script><script src="app.js"></script>
+<script>if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')</script>
+</body></html>
