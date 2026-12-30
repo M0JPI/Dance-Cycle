@@ -273,6 +273,25 @@ def wide_window(g):
     check('Movements fills it too', g.evaluate("document.getElementById('moves').getBoundingClientRect().width>innerWidth-20&&document.documentElement.scrollWidth<=innerWidth"))
 
 
+def sensual(g):
+    """Sensual movements say so, in both tabs, and the others don't."""
+    bad, seen = [], set()
+    for level in (0, 2):
+        g.evaluate("s=>{Dance.session({sens:s,seed:7});Dance.redraw()}", level)
+        g.click('#restart')
+        for _ in range(12):
+            g.click('#next'); g.wait_for_timeout(30)
+            sens = g.evaluate("!!MOVES.find(m=>m.id===Dance.state().move).sens")
+            seen.add(sens)
+            if g.inner_text('.now .src').endswith(' · Sensual') != sens:
+                bad.append(g.inner_text('.now h2'))
+    check('in Dance', not bad and seen == {True, False}, (bad, seen))
+    g.evaluate("Library.open('prowl')")
+    check('in Movements', g.inner_text('#about .src').startswith('Enter · Sensual · Spatial Awareness and Ground'), g.inner_text('#about .src'))
+    g.evaluate("Library.open('mountain')")
+    check('but not on a plain one', 'Sensual' not in g.inner_text('#about .src'))
+
+
 def pictures(g):
     """The small pictures, when the browser clears its graphics memory."""
     blank = """()=>[...document.querySelectorAll('#panel .grid canvas')].map(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return !d.some((v,i)=>i%4===3&&v)}).filter(Boolean).length"""
@@ -343,7 +362,7 @@ def main():
     chrome = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome) if chrome else p.chromium.launch()
-        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, short_window, wide_window, pictures, power, installed, offline):
+        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, short_window, wide_window, sensual, pictures, power, installed, offline):
             print(test.__doc__)
             c = b.new_context(viewport={'width': 360, 'height': 780}, locale='en-GB')
             g = c.new_page()
