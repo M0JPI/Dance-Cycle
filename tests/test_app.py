@@ -228,6 +228,19 @@ def full_screen(g):
         check(f'and the way back works ({how})', look() == before, look())
 
 
+def installed(g):
+    """The installed app: no full screen button at the top, and one in Settings."""
+    check('in a browser, the button is at the top and not in Settings',
+          g.is_visible('#full') and (g.click('#menu') or g.locator('#sheet [data-do=full]').count() == 0))
+    g.add_init_script("""const real=matchMedia.bind(window);window.matchMedia=q=>q.includes('standalone')?{matches:!document.fullscreenElement,addEventListener(){}}:real(q)""")
+    g.reload(); g.wait_for_timeout(700)
+    check('installed, the button at the top is gone', not g.is_visible('#full') and g.is_visible('#menu'))
+    g.click('#menu'); g.click('#sheet [data-do=full]'); g.wait_for_timeout(500)
+    check('Settings still has full screen', g.evaluate("!!document.fullscreenElement&&!document.getElementById('sheet').open") and not g.is_visible('#menu'))
+    g.evaluate("document.exitFullscreen()"); g.wait_for_timeout(500)
+    check('leaving it does not bring the button back', g.is_visible('#menu') and not g.is_visible('#full'))
+
+
 def offline(c, g, url):
     """The installed app."""
     r = subprocess.run([sys.executable, str(ROOT / 'build/build.py'), '--check'], capture_output=True, text=True)
@@ -252,7 +265,7 @@ def main():
     chrome = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome) if chrome else p.chromium.launch()
-        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, offline):
+        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, installed, offline):
             print(test.__doc__)
             c = b.new_context(viewport={'width': 360, 'height': 780}, locale='en-GB')
             g = c.new_page()
