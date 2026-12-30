@@ -113,7 +113,7 @@ const HOME={"eagle":[0,0,"Wrap up tight and sink. Feel every place where you tou
 "head-to-knee":[2,0,"Fold towards one long leg. Watch each thought arrive, and let it pass over your back."],
 "warrior-iii":[2,0,"One clear line from heel to crown. Keep only the thought that helps you balance."],
 "standing-figure-four":[2,0,"Rest an ankle above your knee and sit back. Notice what you think just before you wobble."],
-"bee-breath":[2,0,"Close your ears and hum. For a few breaths there’s only one sound to think about."],
+"bee-breath":[2,0,"Cover your eyes and ears, and hum. For a few breaths there’s only one sound to think about."],
 "palms-over-your-eyes":[2,0,"Warm palms, closed eyes, ten breaths. Watch what the mind shows you in the dark."],
 "eyes-first":[2,0,"Eyes choose, then head, then chest. Catch the moment of deciding."],
 "draw-with-your-nose":[2,0,"One slow line across the far wall. Give your thinking a single thread."],

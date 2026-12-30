@@ -76,6 +76,7 @@ function people(m,u,quick){const h=m.t3;if(m.people)return m.people(u);
     return shift(J,f.x,num(H.z,v)+(o.zz||0),f.flip)})}
 const TILT=10;
 function drawTurn(c,m,u,o){ // o also has turn, in degrees
+  if(m.cover)o={...o,cover:1};
   const h=m.t3,a=o.turn*rad,ca=Math.cos(a),sa=Math.sin(a),tl=(o.flat?6:h.tilt||TILT)*rad,ct=Math.cos(tl),st=Math.sin(tl),wd=m.W||(m.figs?172:124),RR=h.ring||(m.figs?60:46);
   const P=v=>{const x=v[0]*ca+v[2]*sa,z=v[2]*ca-v[0]*sa;return[x,v[1]*ct-z*st,z*ct+v[1]*st,z]};
   const k=Math.min(o.w/wd,o.h/134);c.save();c.translate(o.w/2,o.h-(o.h-k*134)/2-k*13);c.scale(k*(o.mirror?-1:1),-k);
@@ -103,12 +104,12 @@ function body(c,J,P,path,o,touch){const Z=touch?2:3;
   const spine=J.spine.map(P),z0=(spine[0][3]+spine[3][3])/2,avg=q=>q.reduce((s,v)=>s+v[3],0)/q.length;
   const tone=z=>blend(o.ink,o.bg,clamp((-(z-z0)-1)/16,0,1)*.42),wide=z=>1+clamp((z-z0)/20,-1,1)*.14; // far limbs fainter and thinner, near ones thicker
   const limb=(j,w)=>{const q=j.map(P),z=avg(q.slice(1));return{z:touch?(q[1][2]+q[2][2])/2:z,draw(){const near=clamp((z-z0-1.5)/4,0,1);
-    if(near>0){c.strokeStyle=o.bg;c.lineCap='butt';c.lineWidth=w*wide(z)+2.6*near;const s=[mix(q[0][0],q[1][0],.4),mix(q[0][1],q[1][1],.4)];path([s,...q.slice(1)]);c.lineCap='round'} // a thin edge, so an arm shows against the body
+    if(near>0){c.strokeStyle=o.bg;c.lineCap='butt';c.lineWidth=w*wide(z)+2.6*near;const s=[mix(q[0][0],q[1][0],.4),mix(q[0][1],q[1][1],.4)];path([s,...q.slice(1)]);c.lineCap='round';if(o.cover&&w<5)path(q.slice(1))} // a thin edge, so an arm shows against the body
     c.strokeStyle=tone(z);c.lineWidth=w*wide(z);path(q)}}};
   const hd=P(J.head),dir=v=>{const a=P(v);return[a[0],a[1],a[2]]};
   const parts=[limb(J.l,5.4),limb(J.r,5.4),limb(J.a,4.4),limb(J.b,4.4),
     {z:touch?(spine[0][2]+spine[3][2])/2:z0,draw(){c.strokeStyle=c.fillStyle=o.ink;c.lineWidth=5;path([P(J.l[0]),P(J.r[0])]);trunk(c,spine,P(J.a[0]),P(J.b[0]),hd)}},
-    {z:hd[Z],draw(){drawFace(c,hd.slice(0,3),dir(J.look.f),dir(J.look.up),o.ink,o.bg)}}];
+    {z:hd[Z],draw(){drawFace(c,hd.slice(0,3),dir(J.look.f),dir(J.look.up),o.ink,o.bg,o.cover)}}];
   if(touch)return parts;for(const q of parts.sort((x,y)=>x.z-y.z))q.draw()}
 const hex=h=>{h=h.length===4?'#'+[...h.slice(1)].map(x=>x+x).join(''):h;return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))};
 const blend=(a,b,k)=>{const x=hex(a),y=hex(b);return`rgb(${x.map((v,i)=>Math.round(mix(v,y[i],k)))})`};

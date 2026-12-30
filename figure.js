@@ -41,11 +41,11 @@ function looks(o){const h=(o.h==null?o.t[1]:o.h)*rad,up=[Math.cos(h),Math.sin(h)
   else{f=spinY([0,0,1],90*o.nz);f=V.unit(V.add(f,up,-V.dot(f,up)))}
   return{f,up}}
 // the one face every figure has: a nose, and an eye each side above it. hd is the middle of the head, f and up are as seen
-function drawFace(c,hd,f,up,ink,bg){
+function drawFace(c,hd,f,up,ink,bg,shut){
   const r=V.cross(up,f),on=(x,y,d)=>V.add(hd,V.unit(V.add(V.add(f,r,x),up,y)),d),ns=on(0,-.12,7.6);
   c.fillStyle=ink;c.beginPath();c.arc(ns[0],ns[1],1.7,0,TAU);c.fill();c.beginPath();c.arc(hd[0],hd[1],7.6,0,TAU);c.fill();if(!bg)return;
   const spot=(v,rr,k,e)=>{const d=V.unit(V.sub(v,hd)),z=d[2];if(z<e)return;c.fillStyle=bg;c.globalAlpha=k*smooth((z-e)/.25);c.beginPath();c.ellipse(v[0],v[1],rr*Math.max(.35,z),rr,Math.atan2(d[1],d[0]),0,TAU);c.fill();c.globalAlpha=1}; // narrower towards the edge of the head
-  spot(ns,1.15,.45,.55);for(const x of[-.46,.46])spot(on(x,.24,6.3),1.35,1,.05)}
+  spot(ns,1.15,.45,.55);if(!shut)for(const x of[-.46,.46])spot(on(x,.24,6.3),1.35,1,.05)}
 function solve(o){
   o={...o,p:[o.p[0],o.p[1]+(o.gL?0:2.7*smooth((o.p[1]-20)/12))]}; // hips ride above the ankle, not the floor
   const T=o.t,ts=o.ts,mid=at(o.p,T[0],17*ts),nk=at(mid,T[1],17*ts),hd=at(nk,o.h==null?T[1]:o.h,13),base=at(nk,T[1]+180,3),J={over:0};
@@ -65,12 +65,13 @@ function trunk(c,S,A,B,H){
   c.lineWidth=4.4;const l=Math.hypot(...n)||1,q=[-n[1]/l*2.2,n[0]/l*2.2]; // from the side the shoulders are hidden, so the body itself narrows into the neck
   for(const[a,b]of[[A,B],[[m[0]+q[0],m[1]+q[1]],[m[0]-q[0],m[1]-q[1]]]]){c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(top[0],top[1]);c.lineTo(b[0],b[1]);c.closePath();c.fill();c.stroke()}
   c.lineWidth=5.6;c.beginPath();c.moveTo(m[0],m[1]);c.lineTo(nk[0],nk[1]);c.stroke()}
-function drawFigure(c,J,ink,bg){
+function drawFigure(c,J,ink,bg,cover){
   c.strokeStyle=c.fillStyle=ink;c.lineCap=c.lineJoin='round';
   const line=(q,w)=>{c.lineWidth=w;c.beginPath();q.forEach((z,i)=>i?c.lineTo(z[0],z[1]):c.moveTo(z[0],z[1]));c.stroke()};
   line(J.l,5.4);line(J.r,5.4);line(J.a,4.4);line(J.b,4.4);
   trunk(c,J.spine,J.a[0],J.b[0],J.head);
-  drawFace(c,[J.head[0],J.head[1],0],J.look.f,J.look.up,ink,bg)}
+  drawFace(c,[J.head[0],J.head[1],0],J.look.f,J.look.up,ink,bg,cover);
+  if(cover)for(const q of[J.a,J.b]){c.strokeStyle=bg||ink;line(q.slice(1),6.8);c.strokeStyle=ink;line(q,4.4)}} // hands over the eyes: the forearms again, in front of the face
 const pose=(f,v)=>f.solid?f.solid(v):solve(f.f(v)); // a movement written only in 3D gives its own
 const TRAIL={L:J=>J.a[2],R:J=>J.b[2],P:J=>J.spine[0],H:J=>J.head,F:J=>J.r[2],G:J=>J.l[2]};
 // one frame of a movement, u in turns of its loop
@@ -86,6 +87,6 @@ function drawMove(c,m,u,o){ // o: w,h px · ink · mark · bg, the colour behind
     if(tr)for(const key of tr){const N=30;let prev=null;c.strokeStyle=o.mark;c.lineCap='butt'; // a fading trace of where a hand, foot or head has been; the hips' path is drawn on the floor
       if(key==='P'&&f.mid==null){let y=0;for(let i=0;i<24;i++)y+=pose(f,i/24).spine[0][1]/24;f.mid=y}
       for(let i=N;i>=0;i--){let z=TRAIL[key](i?pose(f,v-len*i/N):J);if(key==='P')z=[z[0]*1.5,-7+(z[1]-f.mid)*.9];if(prev){c.globalAlpha=.8*(1-i/N)+.04;c.lineWidth=1+2.2*(1-i/N);c.beginPath();c.moveTo(prev[0],prev[1]);c.lineTo(z[0],z[1]);c.stroke()}prev=z}c.globalAlpha=1}
-    drawFigure(c,J,o.ink,o.bg);c.restore()}
+    drawFigure(c,J,o.ink,o.bg,m.cover);c.restore()}
   if(m.front)m.front(c,u,o);
   c.restore()}

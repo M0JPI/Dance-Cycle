@@ -1,5 +1,5 @@
 // The two tabs, full screen, and starting up.
-const VERSION='1.14.5';
+const VERSION='1.14.6';
 const App=(()=>{const $=i=>document.getElementById(i);
 function tab(k){if(k==='moves')Library.follow();document.body.dataset.tab=k;$('dance').hidden=k!=='dance';$('moves').hidden=k!=='moves';for(const b of document.querySelectorAll('[data-tab]'))if(b!==document.body)b.setAttribute('aria-pressed',b.dataset.tab===k);k==='dance'?Dance.redraw():Library.redraw()}
 // the tab buttons: in a guided session, Movements opens on the movement being danced
