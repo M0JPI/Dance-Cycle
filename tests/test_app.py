@@ -207,6 +207,27 @@ def songs(g):
     check(f"song, clock and phase agree through {plan['name']}", not bad, bad[:3])
 
 
+def full_screen(g):
+    """Full screen, and hiding the buttons where a page can't have it."""
+    look = lambda: g.evaluate("[!!document.fullscreenElement,document.querySelector('header').offsetHeight>0,document.body.dataset.size,!document.getElementById('fsExit').hidden]")
+    before = look()
+    g.click('#full'); g.wait_for_timeout(500)
+    check('the top buttons go and the wheel is large', look() == [True, False, '0', False], look())
+    g.evaluate("document.exitFullscreen()"); g.wait_for_timeout(500)
+    check('leaving brings back the buttons and the size', look() == before, (before, look()))
+    g.keyboard.press('f'); g.wait_for_timeout(500)
+    g.reload(); g.wait_for_timeout(700)
+    check('closing while full screen keeps the size chosen before', look()[2] == before[2], look())
+    for how, js in (('refused', "()=>Promise.reject(new Error('no'))"), ('missing', 'undefined')):
+        g.evaluate(f"Element.prototype.requestFullscreen={js};Element.prototype.webkitRequestFullscreen=undefined")
+        if g.evaluate("!!document.fullscreenElement"):
+            g.evaluate("document.exitFullscreen()"); g.wait_for_timeout(500)
+        g.click('#full'); g.wait_for_timeout(300)
+        check(f'where full screen is {how}, the buttons hide and there is a way back', look() == [False, False, '0', True], look())
+        g.click('#fsExit'); g.wait_for_timeout(300)
+        check(f'and the way back works ({how})', look() == before, look())
+
+
 def offline(c, g, url):
     """The installed app."""
     r = subprocess.run([sys.executable, str(ROOT / 'build/build.py'), '--check'], capture_output=True, text=True)
@@ -231,7 +252,7 @@ def main():
     chrome = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome) if chrome else p.chromium.launch()
-        for test in (data, opening, sessions, in_step, lists, chance, songs, offline):
+        for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, offline):
             print(test.__doc__)
             c = b.new_context(viewport={'width': 360, 'height': 780}, locale='en-GB')
             g = c.new_page()
