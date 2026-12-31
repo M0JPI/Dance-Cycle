@@ -203,8 +203,8 @@ def songs(g):
 def play_through(g, name):
     plan = g.evaluate("(n=>{const p=PLAYLISTS.find(p=>p.name===n);return{name:p.name,theme:p.theme,sens:p.sens||0,songs:p.songs.map((s,i)=>[s[0],Math.floor(p.start[i]/60),PHASES[s[4][0][1]].name])}})", name)
     g.click('#lists'); row = f'[data-plan="{plan["name"]}"]'; says = g.inner_text(row + ' .use'); g.click(row); g.click('#play')
-    want = ['no sensual movements', 'sensual movements mixed in', 'more sensual movements'][plan['sens']]
-    check(f"choosing {plan['name']} uses the settings its button names", g.evaluate("[RES[Dance.state().theme]?.name,JSON.parse(localStorage['dance-cycle:state']).sens]") == [plan['theme'], plan['sens']] and says.startswith(f"Theme: {plan['theme']} · {want}"), says)
+    want = ['', ' · sensual movements mixed in', ' · more sensual movements'][plan['sens']]
+    check(f"choosing {plan['name']} uses the settings its button names", g.evaluate("[RES[Dance.state().theme]?.name,JSON.parse(localStorage['dance-cycle:state']).sens]") == [plan['theme'], plan['sens']] and says.replace(' · two cycles', '') == f"Theme: {plan['theme']}{want}", says)
     bad = []
     for title, minute, phase in plan['songs'][1:]:
         g.click('#next')
