@@ -196,14 +196,14 @@ def chance(g):
 def songs(g):
     """With a playlist, the song, the clock and the phase move together."""
     g.evaluate("Dance.setTheme(0)")
-    for plan in g.evaluate("PLAYLISTS.filter(p=>['Ground','Activate & Settle'].includes(p.name)).map(p=>p.name)"):
+    for plan in g.evaluate("PLAYLISTS.filter(p=>['Ground','Activate & Settle','Unwork Dance: Let go'].includes(p.name)).map(p=>p.name)"):
         play_through(g, plan)
 
 
 def play_through(g, name):
-    plan = g.evaluate("(n=>{const p=PLAYLISTS.find(p=>p.name===n);return{name:p.name,songs:p.songs.map((s,i)=>[s[0],Math.floor(p.start[i]/60),PHASES[s[4][0][1]].name])}})", name)
+    plan = g.evaluate("(n=>{const p=PLAYLISTS.find(p=>p.name===n);return{name:p.name,theme:p.theme,songs:p.songs.map((s,i)=>[s[0],Math.floor(p.start[i]/60),PHASES[s[4][0][1]].name])}})", name)
     g.click('#lists'); g.click(f'[data-plan="{plan["name"]}"]'); g.click('#play')
-    check(f"choosing {plan['name']} sets its theme", g.evaluate("RES[Dance.state().theme]?.name") == plan['name'])
+    check(f"choosing {plan['name']} sets its theme", g.evaluate("RES[Dance.state().theme]?.name") == plan['theme'])
     bad = []
     for title, minute, phase in plan['songs'][1:]:
         g.click('#next')
