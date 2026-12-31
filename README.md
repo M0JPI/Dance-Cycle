@@ -23,7 +23,7 @@ New versions arrive by themselves. If you still see the old one, close the app a
 - **Massage** goes once round the body: friendly, everyday and non-sexual.
 - **Movements** holds 260 animated movements: dance, warm-ups, yoga and massage. Some are sensual. Guided sessions leave those out unless you turn them on in ☰.
 - **Themes** give a dance a thread to follow: one of ten movement resources, or a pair from the 4×4 weave. **Let chance choose** picks one for you, with one of Laban's eight efforts to try it with.
-- **Playlists** keep the movements in step with 20 sets of songs.
+- **Playlists** keep the movements in step with 26 sets of songs.
 
 The app can't hear your music. Start a playlist in Spotify and tap ▶ at the same moment. If the two drift apart, tap the song you're on in the song list.
 
