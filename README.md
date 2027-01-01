@@ -35,7 +35,7 @@ The files at the top level are the app, just as they run. This repository is ser
 
 1. Change what you like, and open the app through a local server to look at it: `python3 -m http.server`.
 2. Run `python3 build/build.py`. It updates `sw.js`, so installed copies fetch the new version.
-3. Run `python3 tests/test_app.py`. It needs Google Chrome and `pip install playwright`, and takes about a minute.
+3. Run `python3 tests/test_app.py`. It needs Google Chrome and `pip install playwright`, and takes about a minute. It prints only what fails, and the count; add `-v` to see every check.
 4. Push to `main`. GitHub runs the same tests on every push and shows a tick or a cross beside it. Pages publishes either way, so test before you push.
 
 For your own copy, fork the repository and turn on Pages (**Settings → Pages → Deploy from a branch → main, / (root)**), or put the files on any static host that uses https.

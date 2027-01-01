@@ -2,18 +2,27 @@
 """Tests Dance Cycle in headless Chrome. Exits with 1 if anything fails.
 
     pip install playwright        (and have Google Chrome installed, or run: playwright install chromium)
-    python3 tests/test_app.py
+    python3 tests/test_app.py         prints only what fails, and the count
+    python3 tests/test_app.py -v      prints every check
 """
 import functools, http.server, shutil, subprocess, sys, threading
 from pathlib import Path
 from playwright.sync_api import TimeoutError, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
+VERBOSE = '-v' in sys.argv[1:]
 results = []
+heading = ''
 
 
 def check(name, ok, detail=''):
+    global heading
     results.append(bool(ok))
+    if ok and not VERBOSE:
+        return
+    if heading:
+        print(heading)
+        heading = ''
     print(('  ok    ' if ok else '  FAIL  ') + name + (f'  [{detail}]' if detail and not ok else ''), flush=True)
 
 
@@ -359,12 +368,13 @@ def offline(c, g, url):
 
 
 def main():
+    global heading
     url = serve()
     chrome = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome) if chrome else p.chromium.launch()
         for test in (data, opening, sessions, in_step, lists, chance, songs, full_screen, short_window, wide_window, sensual, pictures, power, installed, offline):
-            print(test.__doc__)
+            heading = test.__doc__
             c = b.new_context(viewport={'width': 360, 'height': 780}, locale='en-GB')
             g = c.new_page()
             g.set_default_timeout(10000)
@@ -379,7 +389,7 @@ def main():
             check('no errors on the page', not errors, errors[:3])
             c.close()
         b.close()
-    print(f'\n{sum(results)} of {len(results)} checks passed.')
+    print(f'{sum(results)} of {len(results)} checks passed.')
     return 0 if all(results) else 1
 
 
