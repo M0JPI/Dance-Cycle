@@ -189,6 +189,10 @@ def lists(g):
     g.evaluate("Dance.setTheme(null)")
     order.append(g.evaluate(heads))
     check('massage on your own comes before massage with a partner', order == ['Massage on your own,Massage with a partner'] * 2, order)
+    g.click('#sets [data-set=massage]')
+    order = g.evaluate(heads)
+    check('and in the Massage tab', order == 'On your own,With a partner', order)
+    g.click('#sets [data-set=all]')
     seen = []
     for p in range(4):
         g.click(f'#mphases [data-ph="{p}"]')
