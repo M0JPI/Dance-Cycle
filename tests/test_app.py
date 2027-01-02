@@ -177,6 +177,19 @@ def lists(g):
                 bad.append(i)
             g.click('#sets [data-set=all]')
         check(f'next goes round every pair and back to the start ({name})', not bad, bad)
+    here = "[...document.querySelectorAll('#list [data-id]')].map(b=>b.dataset.id)"
+    for theme in range(10):
+        g.evaluate("r=>Dance.setTheme(r)", theme)
+        sets = g.evaluate(here + ".map(i=>MOVES.find(m=>m.id===i).set)")
+        if sets.count('massage') != 40 or sets.count('self') != 5 or (sets.count('hist') != g.evaluate("r=>MOVES.filter(m=>m.set==='hist'&&serves(m,r)).length", theme)):
+            bad.append(theme)
+    check('with a resource, All ends with its Germany movements and massage', not bad, bad)
+    g.evaluate("Dance.setTheme(null)")
+    seen = []
+    for p in range(4):
+        g.click(f'#mphases [data-ph="{p}"]')
+        seen += g.evaluate(here)
+    check('with no theme, All shows every movement once, over the four phases', len(seen) == len(set(seen)) == g.evaluate("MOVES.length"), len(seen))
     g.evaluate("Dance.setTheme(0)")
     tab(g, 'dance')
     g.click('#menu'); g.click('[data-set="mode:guided"]'); g.click('#sheetClose')
