@@ -21,7 +21,7 @@ New versions arrive by themselves. If you still see the old one, close the app a
 - **Guided** gives you one animated movement at a time, through the four phases: Open Attention, Enter, Explore and Settle.
 - **Free dance** gives you the phase and leaves the rest to you.
 - **Massage** goes once round the body: friendly, everyday and non-sexual.
-- **Movements** holds 329 animated movements: dance, warm-ups, yoga and massage. Some are sensual. Guided sessions leave those out unless you turn them on in ☰.
+- **Movements** holds 342 animated movements: dance, warm-ups, yoga and massage. Some are sensual. Guided sessions leave those out unless you turn them on in ☰.
 - **Themes** give a dance a thread to follow: one of ten movement resources, or a pair from the 4×4 weave. **Let chance choose** picks one for you, with one of Laban's eight efforts to try it with.
 - **Playlists** keep the movements in step with 22 sets of songs.
 
