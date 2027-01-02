@@ -78,19 +78,20 @@ const TILT=10;
 function drawTurn(c,m,u,o){ // o also has turn, in degrees
   if(m.cover)o={...o,cover:1};
   const h=m.t3,a=o.turn*rad,ca=Math.cos(a),sa=Math.sin(a),tl=(o.flat?6:h.tilt||TILT)*rad,ct=Math.cos(tl),st=Math.sin(tl),wd=m.W||(m.figs?172:124),RR=h.ring||(m.figs?60:46);
-  const P=v=>{const x=v[0]*ca+v[2]*sa,z=v[2]*ca-v[0]*sa;return[x,v[1]*ct-z*st,z*ct+v[1]*st,z]};
+  const sl=(m.slope||0)*rad,cs=Math.cos(sl),ss=Math.sin(sl),hill=v=>sl?[v[0]*cs-v[1]*ss,v[0]*ss+v[1]*cs,v[2]]:v; // uphill
+  const P=w=>{const v=hill(w),x=v[0]*ca+v[2]*sa,z=v[2]*ca-v[0]*sa;return[x,v[1]*ct-z*st,z*ct+v[1]*st,z]};
   const k=Math.min(o.w/wd,o.h/134);c.save();c.translate(o.w/2,o.h-(o.h-k*134)/2-k*13);c.scale(k*(o.mirror?-1:1),-k);
   const path=q=>{c.beginPath();q.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.stroke()},line=(...q)=>path(q.map(P));
   // the floor: a ring that turns with the figure, with a longer mark in front of it. Travelling movements have ground going past
-  c.lineCap='round';c.strokeStyle=o.mark;c.globalAlpha=.55;c.lineWidth=1.2;if(o.flat)line([6-wd/2,0,0],[wd/2-6,0,0]);else{c.beginPath();c.ellipse(0,0,RR,RR*st,0,0,TAU);c.stroke()}
+  c.lineCap='round';c.strokeStyle=o.mark;c.globalAlpha=.55;c.lineWidth=1.2;if(o.flat)line([6-wd/2,0,0],[wd/2-6,0,0]);else if(sl)line(...[...Array(61)].map((_,i)=>[RR*Math.cos(TAU*i/60),0,RR*Math.sin(TAU*i/60)]));else{c.beginPath();c.ellipse(0,0,RR,RR*st,0,0,TAU);c.stroke()}
   const face=m.f3||m.people?m.home:(m.figs?null:m.f(0).w<.5?90:0);
   if(!o.flat)for(let i=0;i<8;i++){const g=(i*45+(face||0))*rad,f=q=>[Math.sin(g)*q,0,Math.cos(g)*q],big=!i&&face!=null;c.lineWidth=big?2.4:1.2;line(f(big?RR-10:RR-3),f(RR))}
   if(m.go){const off=frac(u*m.go/18)*18;c.lineWidth=1.2;for(const z of[-22,0,22]){const W=Math.sqrt(RR*RR-z*z)-4;for(let x=-W-off;x<W;x+=18){const p=Math.max(x,-W),q=Math.min(x+10,W);if(q>p)line([p,0,z],[q,0,z])}}}
   c.globalAlpha=1;
   const Q=people(m,u);
   // drawings that go with a movement. plane: they stand up like a cut-out, at the depths given; bill: they always face you, round a point; p3: drawn in 3D
-  const extra=(fn,which)=>{if(!fn)return;const b=h.bill;if(b){const q=typeof b==='function'?b(u,Q):b===1?[0,56,0]:b,g=P(q);c.save();c.translate(g[0]-q[0],g[1]-q[1]);fn(c,u,o);c.restore();return}
-    for(const z of[].concat(num(h.plane,u,which==='front'?3:0))){c.save();c.transform(Math.abs(ca)<.03?.03:ca,sa*st,0,ct,z*sa,-z*ca*st);SQ=Math.max(.06,Math.abs(ca));fn(c,u,o);SQ=1;c.restore()}};
+  const extra=(fn,which)=>{if(!fn)return;const b=h.bill;if(b){const q=typeof b==='function'?b(u,Q):b===1?[0,56,0]:b,g=P(q);c.save();c.translate(g[0],g[1]);c.rotate(sl);c.translate(-q[0],-q[1]);fn(c,u,o);c.restore();return}
+    for(const z of[].concat(num(h.plane,u,which==='front'?3:0))){c.save();c.transform(Math.abs(ca)<.03?.03:ca,sa*st,0,ct,z*sa,-z*ca*st);c.rotate(sl);SQ=Math.max(.06,Math.abs(ca));fn(c,u,o);SQ=1;c.restore()}};
   const behind=ca<0&&!h.bill;
   if(!h.p3||h.keep)extra(m.back,'back');if(behind&&(!h.p3||h.keep))extra(m.front,'front');
   const p3=when=>{if(h.p3){c.save();c.strokeStyle=c.fillStyle=o.mark;c.lineCap=c.lineJoin='round';c.lineWidth=2.4;h.p3({c,u,line,P,Q,when,ca,sa,mark:o.mark});c.restore();c.globalAlpha=1}};p3('back');

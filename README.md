@@ -21,7 +21,7 @@ New versions arrive by themselves. If you still see the old one, close the app a
 - **Guided** gives you one animated movement at a time, through the four phases: Open Attention, Enter, Explore and Settle.
 - **Free dance** gives you the phase and leaves the rest to you.
 - **Massage** goes once round the body: friendly, everyday and non-sexual.
-- **Movements** holds 260 animated movements: dance, warm-ups, yoga and massage. Some are sensual. Guided sessions leave those out unless you turn them on in ☰.
+- **Movements** holds 329 animated movements: dance, warm-ups, yoga and massage. Some are sensual. Guided sessions leave those out unless you turn them on in ☰.
 - **Themes** give a dance a thread to follow: one of ten movement resources, or a pair from the 4×4 weave. **Let chance choose** picks one for you, with one of Laban's eight efforts to try it with.
 - **Playlists** keep the movements in step with 22 sets of songs.
 
@@ -35,7 +35,7 @@ The files at the top level are the app, just as they run. This repository is ser
 
 1. Change what you like, and open the app through a local server to look at it: `python3 -m http.server`.
 2. Run `python3 build/build.py`. It updates `sw.js`, so installed copies fetch the new version.
-3. Run `python3 tests/test_app.py`. It needs Google Chrome and `pip install playwright`, and takes about a minute. It prints only what fails, and the count; add `-v` to see every check.
+3. Run `python3 tests/test_app.py`. It needs Google Chrome and `pip install playwright`, and takes about a minute.
 4. Push to `main`. GitHub runs the same tests on every push and shows a tick or a cross beside it. Pages publishes either way, so test before you push.
 
 For your own copy, fork the repository and turn on Pages (**Settings → Pages → Deploy from a branch → main, / (root)**), or put the files on any static host that uses https.
@@ -44,7 +44,7 @@ Opening `index.html` straight from a folder works for a look, but it can't be in
 
 ## Files
 
-`data.js` the words for phases, resources and massage · `playlists.js` the playlists · `content.js` the movements' words · `weave.js` the 4×4 pairs · `figure.js`, `moves.js`, `extra.js`, `turn.js`, `massage.js`, `more.js`, `poses.js` the animation · `dance.js` the Dance tab · `library.js` the Movements tab · `app.js` start-up · `sw.js` offline use · `build/build.py` keeps `sw.js` up to date · `tests/test_app.py` the tests.
+`data.js` the words for phases, resources and massage · `playlists.js` the playlists · `content.js` the movements' words · `weave.js` the 4×4 pairs · `figure.js`, `moves.js`, `extra.js`, `turn.js`, `massage.js`, `more.js`, `poses.js`, `unwork.js` the animation · `dance.js` the Dance tab · `library.js` the Movements tab · `app.js` start-up · `sw.js` offline use · `build/build.py` keeps `sw.js` up to date · `tests/test_app.py` the tests.
 
 ## Credits and licence
 

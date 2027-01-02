@@ -60,6 +60,11 @@ def tab(g, name):
 # ---- tests
 def data(g):
     """The movements, their efforts and the 4x4 weave."""
+    check('there are 329 movements, 97 of them sensual', g.evaluate("[MOVES.length,MOVES.filter(m=>m.sens).length].join()") == '329,97')
+    lost = g.evaluate("(()=>{const k=new Set(MOVES.map(m=>m.id));return [...MOVES.filter(m=>!M[m.id]).map(m=>m.id),...[...GROUP,...ONFLOOR,...Object.keys(LABAN)].filter(i=>!k.has(i))]})()")
+    check('every movement has a figure, and every list names real ones', not lost, lost)
+    bad = g.evaluate("MOVES.filter(m=>M[m.id].t3&&M[m.id].f&&!M[m.id].f3).filter(m=>{for(let i=0;i<24;i++)for(const J of people(M[m.id],i/24))for(const k of['a','b','l','r','spine'])if(J[k].flat().some(v=>!Number.isFinite(v)))return true}).map(m=>m.id)")
+    check('every figure that turns has a whole pose all the way round', not bad, bad)
     check('every movement has its own name', g.evaluate("new Set(MOVES.map(m=>m.name)).size===MOVES.length"))
     check('every movement has one home pair', g.evaluate("MOVES.every(m=>HOME[m.id])&&Object.keys(HOME).length===MOVES.length"))
     check('every dance and yoga movement has a Laban effort',
