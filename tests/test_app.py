@@ -184,7 +184,11 @@ def lists(g):
         if sets.count('massage') != 40 or sets.count('self') != 5 or (sets.count('hist') != g.evaluate("r=>MOVES.filter(m=>m.set==='hist'&&serves(m,r)).length", theme)):
             bad.append(theme)
     check('with a resource, All ends with its Germany movements and massage', not bad, bad)
+    heads = "[...document.querySelectorAll('#list h3')].map(h=>h.textContent).slice(-2).join()"
+    order = [g.evaluate(heads)]
     g.evaluate("Dance.setTheme(null)")
+    order.append(g.evaluate(heads))
+    check('massage on your own comes before massage with a partner', order == ['Massage on your own,Massage with a partner'] * 2, order)
     seen = []
     for p in range(4):
         g.click(f'#mphases [data-ph="{p}"]')
